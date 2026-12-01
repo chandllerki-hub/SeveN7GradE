@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    // غيّر البريد التالي إلى بريد المشرف العام (بأحرف صغيرة)
+    function owner() { return signed() && request.auth.token.email == "owner@example.com"; }
+
+    // الأشخاص والأكواد والصلاحيات: القراءة للجميع، الكتابة للمشرف العام فقط
+    match /people/{id} {
+      allow read: if signed();
+      allow write: if owner();
+    }
+    // باقي البيانات
+    match /{col}/{id} {
+      allow read, write: if signed() && col in ['timetable','items','news','chat'];
+    }
+  }
+}
